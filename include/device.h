@@ -19,10 +19,10 @@ namespace vkInit {
 	/**
 		Check whether the physical device can support the given extensions.
 
-		\param device the physical device to check
-		\param requestedExtensions a list of extension names to check against
-		\param debug whether the system is running in debug mode
-		\returns whether all of the extensions are requested
+		param device the physical device to check
+		param requestedExtensions a list of extension names to check against
+		param debug whether the system is running in debug mode
+		returns whether all of the extensions are requested
 	*/
 	bool checkDeviceExtensionSupport(
 		const vk::PhysicalDevice& device,

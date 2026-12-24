@@ -8,6 +8,8 @@
 #include "commands.h"
 #include "sync.h"
 #include "maths.h"
+#include <cmath>
+
 
 Engine::Engine(int width, int height, GLFWwindow* window, bool debug) {
 
@@ -84,6 +86,12 @@ void Engine::make_pipeline() {
 
 void Engine::finalize_setup() {
 
+	std::vector<Vertex> vertices = {
+    {{-0.5f,-0.5f},{1,0,0}}, {{0.5f,-0.5f},{0,1,0}}, {{ 0.5f,0.5f},{0,0,1}},
+    {{-0.5f,-0.5f},{1,0,0}}, {{0.5f, 0.5f},{0,0,1}}, {{-0.5f,0.5f},{1,1,0}}
+};
+vertexBuffer = createVertexBuffer(physicalDevice, device, vertices);
+
 	vkInit::framebufferInput frameBufferInput;
 	frameBufferInput.device = device;
 	frameBufferInput.renderpass = renderpass;
@@ -121,7 +129,11 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 	renderPassInfo.renderArea.offset.y = 0;
 	renderPassInfo.renderArea.extent = swapchainExtent;
 
-	vk::ClearValue clearColor = { std::array<float, 4>{1.0f, 0.5f, 0.25f, 1.0f} };
+	double time = glfwGetTime();
+	// std::cout << time << "\n";
+	float redValue = sinf(time) * 0.5f + 0.5f;
+
+	vk::ClearValue clearColor = { std::array<float, 4>{redValue, 0.1f, 0.1f ,1.0f} };
 	renderPassInfo.clearValueCount = 1;
 	renderPassInfo.pClearValues = &clearColor;
 
@@ -129,7 +141,12 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 
 	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
 
-	commandBuffer.draw(3, 1, 0, 0);
+	float push[2] = { static_cast<float>(glfwGetTime()), swapchainExtent.width / static_cast<float>(swapchainExtent.height) };
+	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), push);
+
+	vk::DeviceSize offset = 0;
+commandBuffer.bindVertexBuffers(0, 1, &vertexBuffer.handle, &offset);
+	commandBuffer.draw(6, 1, 0, 0);
 
 	commandBuffer.endRenderPass();
 
@@ -146,41 +163,7 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 
 void Engine::render() {
 
-	// this is starting of learning part
-
-	std::vector<Vertex> vertices = {
-    {{0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-    {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
-    {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}}
-	};
-
-	static vk::VertexInputBindingDescription getBindingDescription{};
-	getBindingDescription.binding = 0;
-	getBindingDescription.stride = sizeof(Vertex);
-	getBindingDescription.inputRate = vk::VertexInputRate::eVertex;
-
-	static std::array<vk::VertexInputAttributeDescription, 2> getAttributeDescription{};
-	getAttributeDescription[0].location = 0;
-	getAttributeDescription[0].binding = 0;
-	getAttributeDescription[0].format = vk::Format::eR32G32Sfloat;
-	getAttributeDescription[0].offset = offsetof(Vertex, Position);
-
-	getAttributeDescription[1].location = 1;
-	getAttributeDescription[1].binding = 0;
-	getAttributeDescription[1].format = vk::Format::eR32G32B32Sfloat;
-	getAttributeDescription[1].offset = offsetof(Vertex, Color);
-
-	vk::PipelineVertexInputStateCreateInfo vertexInputInfo{};
-	vertexInputInfo.vertexBindingDescriptionCount = 1;
-	vertexInputInfo.pVertexBindingDescriptions = &getBindingDescription;
-	vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(getAttributeDescription.size());
-	vertexInputInfo.pVertexAttributeDescriptions = getAttributeDescription.data();
-
-	createVertexBuffer(vertices, device);
-
-	// end of learning part
-
-	device.waitForFences(1, &inFlightFence, VK_TRUE, UINT64_MAX);
+	device.waitForFences(1, &inFlightFence, VK_TRUE, UINT64_MAX); // it closes the dor until queue get space aka inflight ends
 	device.resetFences(1, &inFlightFence);
 
 	//acquireNextImageKHR(vk::SwapChainKHR, timeout, semaphore_to_signal, fence)
@@ -188,14 +171,23 @@ void Engine::render() {
 
 	vk::CommandBuffer commandBuffer = swapchainFrames[imageIndex].commandBuffer;
 
+	// it resets the command buffer on how vertices will draw
 	commandBuffer.reset();
 
+
+	// it records the draw calls in command buffer
 	record_draw_commands(commandBuffer, imageIndex);
 
+	// here we submit info to the queue
 	vk::SubmitInfo submitInfo = {};
 
+	// i really dont know what is a semphore 
 	vk::Semaphore waitSemaphores[] = { imageAvailable };
+
+	// some flags settings ig
 	vk::PipelineStageFlags waitStages[] = { vk::PipelineStageFlagBits::eColorAttachmentOutput };
+
+	// submitting info 
 	submitInfo.waitSemaphoreCount = 1;
 	submitInfo.pWaitSemaphores = waitSemaphores;
 	submitInfo.pWaitDstStageMask = waitStages;
@@ -207,6 +199,8 @@ void Engine::render() {
 	submitInfo.signalSemaphoreCount = 1;
 	submitInfo.pSignalSemaphores = signalSemaphores;
 
+
+	// some kind of error checking i guess
 	try {
 		graphicsQueue.submit(submitInfo, inFlightFence);
 	}
@@ -217,16 +211,17 @@ void Engine::render() {
 		}
 	}
 
+
+	// presenting on screen
 	vk::PresentInfoKHR presentInfo = {};
 	presentInfo.waitSemaphoreCount = 1;
 	presentInfo.pWaitSemaphores = signalSemaphores;
 
+	// swapping buffers 
 	vk::SwapchainKHR swapChains[] = { swapchain };
 	presentInfo.swapchainCount = 1;
 	presentInfo.pSwapchains = swapChains;
-
 	presentInfo.pImageIndices = &imageIndex;
-
 	presentQueue.presentKHR(presentInfo);
 
 }
@@ -255,6 +250,8 @@ Engine::~Engine() {
 	}
 
 	device.destroySwapchainKHR(swapchain);
+	device.destroyBuffer(vertexBuffer.handle);
+	device.freeMemory(vertexBuffer.memory);
 	device.destroy();
 
 	instance.destroySurfaceKHR(surface);

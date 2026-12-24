@@ -1,6 +1,7 @@
 #pragma once
 #include "config.h"
 #include "frame.h"
+#include "maths.h"
 
 class Engine {
 
@@ -13,6 +14,8 @@ public:
 	void render();
 
 private:
+
+	Buffer vertexBuffer;
 
 	//whether to print debug messages in functions
 	bool debugMode = true;

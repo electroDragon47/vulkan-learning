@@ -1,6 +1,7 @@
 #pragma once
 #include "config.h"
 #include "shaders.h"
+#include "maths.h"
 
 namespace vkInit {
 
@@ -38,7 +39,9 @@ namespace vkInit {
 		vk::PipelineLayoutCreateInfo layoutInfo;
 		layoutInfo.flags = vk::PipelineLayoutCreateFlags();
 		layoutInfo.setLayoutCount = 0;
-		layoutInfo.pushConstantRangeCount = 0;
+		vk::PushConstantRange range{ vk::ShaderStageFlagBits::eVertex, 0, 2 * sizeof(float) };
+		layoutInfo.pushConstantRangeCount = 1;
+		layoutInfo.pPushConstantRanges = &range;
 		try {
 			return device.createPipelineLayout(layoutInfo);
 		}
@@ -122,12 +125,12 @@ namespace vkInit {
 		std::vector<vk::PipelineShaderStageCreateInfo> shaderStages;
 
 		//Vertex Input
-		vk::PipelineVertexInputStateCreateInfo vertexInputInfo = {};
-		vertexInputInfo.flags = vk::PipelineVertexInputStateCreateFlags();
-		vertexInputInfo.vertexBindingDescriptionCount = 0;
-		vertexInputInfo.vertexAttributeDescriptionCount = 0;
+		vk::VertexInputBindingDescription binding{ 0, sizeof(Vertex), vk::VertexInputRate::eVertex };
+		std::array<vk::VertexInputAttributeDescription, 2> attrs{{
+    	{ 0, 0, vk::Format::eR32G32Sfloat,    offsetof(Vertex, Position) },
+    	{ 1, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Color) } }};
+		vk::PipelineVertexInputStateCreateInfo vertexInputInfo{ {}, binding, attrs };
 		pipelineInfo.pVertexInputState = &vertexInputInfo;
-
 		//Input Assembly
 		vk::PipelineInputAssemblyStateCreateInfo inputAssemblyInfo = {};
 		inputAssemblyInfo.flags = vk::PipelineInputAssemblyStateCreateFlags();

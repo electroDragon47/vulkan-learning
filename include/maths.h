@@ -3,17 +3,12 @@
 #include "config.h"
 
 #include "vulkan/vulkan_raii.hpp"
+#include "vulkan/vulkan.hpp"
 
-#include "engine.h"
-#include "instances.h"
-#include "logging.h"
-#include "device.h"
-#include "swapchain.h"
-#include "pipeline.h"
-#include "framebuffer.h"
-#include "commands.h"
-#include "sync.h"
-#include "maths.h"
+#include <array>
+#include <cstddef>
+#include <cstring>
+#include <stdexcept>
 
 struct vec2f
 {
@@ -33,15 +28,6 @@ struct Vertex
     vec3f Color;
 };
 
-void createVertexBuffer(std::vector<Vertex> &vertex, vk::Device &device)
-{
-    vk::raii::Buffer vertexBuffer = nullptr;
-    vk::BufferCreateInfo bufferInfo{};
-    bufferInfo.size = sizeof(vertex[0]) * vertex.size();
-    bufferInfo.usage = vk::BufferUsageFlagBits::eVertexBuffer;
-    bufferInfo.sharingMode = vk::SharingMode::eExclusive;
-
-    vertexBuffer = vk::raii::Buffer(device, bufferInfo);
-
-}
-
+struct Buffer { vk::Buffer handle; vk::DeviceMemory memory;};
+uint32_t findMemoryType(vk::PhysicalDevice gpu, uint32_t typeBits, vk::MemoryPropertyFlags wanted);
+Buffer createVertexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::vector<Vertex>& v);

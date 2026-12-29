@@ -15,6 +15,11 @@ public:
 
 private:
 
+
+	float et =0;
+	float x = 0;
+	float y = 0;
+	mat4f model;
 	Buffer vertexBuffer;
 	Buffer indexBuffer;
 

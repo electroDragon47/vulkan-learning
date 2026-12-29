@@ -86,6 +86,8 @@ void Engine::make_pipeline() {
 
 void Engine::finalize_setup() {
 
+	model = translate(0.2f,0.2f,0.0f);
+
 	const std::vector<Vertex> vertices = {
     // Back face
     {{-0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}}, // 0 Red
@@ -176,11 +178,20 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 	commandBuffer.beginRenderPass(&renderPassInfo, vk::SubpassContents::eInline);
 
 	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
-
-	float push[2] = { static_cast<float>(glfwGetTime()), swapchainExtent.width / static_cast<float>(swapchainExtent.height) };
-	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), push);
-
+	
+	float ct = glfwGetTime();
+	float dt = ct - et;
+	
+	if(glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) y += 0.5f * dt;	
+	if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) y -= 0.5f * dt;	
+	if(glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) x -= 0.5f * dt;	
+	if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) x += 0.5f * dt;	
+	
+	model = translate(x,y,0.0f);;
+	std::cout << dt << "\n";
+	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(model), &model); 
 	vk::DeviceSize offset = 0;
+	commandBuffer.bindVertexBuffers(0,1,&vertexBuffer.handle, &offset);
 	commandBuffer.bindIndexBuffer(indexBuffer.handle, 0, vk::IndexType::eUint32);
 	commandBuffer.drawIndexed(36,1,0,0,0);
 
@@ -195,6 +206,7 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 			std::cout << "failed to record command buffer!" << std::endl;
 		}
 	}
+	et = ct;
 }
 
 void Engine::render() {

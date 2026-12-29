@@ -33,6 +33,10 @@ struct mat4f
     float values[16];
 };
 
+mat4f identity();
+mat4f operator*(const mat4f m1 , const mat4f m2);
+mat4f translate(float x, float y, float z);
+
 struct Buffer { vk::Buffer handle; vk::DeviceMemory memory;};
 uint32_t findMemoryType(vk::PhysicalDevice gpu, uint32_t typeBits, vk::MemoryPropertyFlags wanted);
 Buffer createVertexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::vector<Vertex>& v);

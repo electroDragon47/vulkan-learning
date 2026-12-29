@@ -37,8 +37,28 @@ Buffer createIndexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::v
     std::memcpy(data, idx.data() , size);
     device.unmapMemory(b.memory);
     return b;
-
-
-
-    return Buffer();
 }
+
+mat4f identity()
+{
+    mat4f id;
+    id.values[0] = 1; id.values[1] =   0; id.values[2] =  0; id.values[3] =  0;
+    id.values[4] = 0; id.values[5] =   1; id.values[6] =  0; id.values[7] =  0;
+    id.values[8] = 0; id.values[9] =   0; id.values[10] = 1; id.values[11] = 0;
+    id.values[12] = 0; id.values[13] = 0; id.values[14] = 0; id.values[15] = 1;
+    return id;
+}
+
+mat4f translate(float x, float y, float z)
+{
+    mat4f mat = identity();
+    mat.values[12] = x; mat.values[13] = y; mat.values[14] = z;
+    return mat;
+}
+
+mat4f operator*(const mat4f m1 , const mat4f m2)
+{
+
+}
+
+

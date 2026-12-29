@@ -39,7 +39,7 @@ namespace vkInit {
 		vk::PipelineLayoutCreateInfo layoutInfo;
 		layoutInfo.flags = vk::PipelineLayoutCreateFlags();
 		layoutInfo.setLayoutCount = 0;
-		vk::PushConstantRange range{ vk::ShaderStageFlagBits::eVertex, 0, 2 * sizeof(float) };
+		vk::PushConstantRange range{ vk::ShaderStageFlagBits::eVertex, 0, 2 * sizeof(mat4f) };
 		layoutInfo.pushConstantRangeCount = 1;
 		layoutInfo.pPushConstantRanges = &range;
 		try {

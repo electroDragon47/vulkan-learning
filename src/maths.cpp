@@ -24,3 +24,21 @@ Buffer createVertexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::
     device.unmapMemory(b.memory);
     return b;
 }
+
+Buffer createIndexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::vector<uint32_t> &idx)
+{
+    Buffer b;
+    vk::DeviceSize size = sizeof(uint32_t) * idx.size();
+    b.handle = device.createBuffer({ {}, size, vk::BufferUsageFlagBits::eIndexBuffer});
+    auto req = device.getBufferMemoryRequirements(b.handle);
+    b.memory = device.allocateMemory({req.size, findMemoryType(gpu, req.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent)});
+    device.bindBufferMemory(b.handle, b.memory, 0);
+    void* data = device.mapMemory(b.memory, 0, size);
+    std::memcpy(data, idx.data() , size);
+    device.unmapMemory(b.memory);
+    return b;
+
+
+
+    return Buffer();
+}

@@ -100,7 +100,7 @@ void Engine::finalize_setup() {
     {{-0.5f,  0.5f,  0.5f}, {1.0f, 0.5f, 0.0f}}  // 7 Orange
 };
 
-	unsigned int indices[36] = { // Front face
+	const std::vector<uint32_t> indices = { // Front face
     4, 5, 6,
     6, 7, 4,
 
@@ -124,6 +124,8 @@ void Engine::finalize_setup() {
     0, 1, 5,
     5, 4, 0
 };
+
+indexBuffer = createIndexBuffer(physicalDevice, device, indices);
 vertexBuffer = createVertexBuffer(physicalDevice, device, vertices);
 
 	vkInit::framebufferInput frameBufferInput;
@@ -179,8 +181,8 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), push);
 
 	vk::DeviceSize offset = 0;
-	commandBuffer.bindVertexBuffers(0, 1, &vertexBuffer.handle, &offset);
-	commandBuffer.draw(6, 1, 0, 0);
+	commandBuffer.bindIndexBuffer(indexBuffer.handle, 0, vk::IndexType::eUint32);
+	commandBuffer.drawIndexed(36,1,0,0,0);
 
 	commandBuffer.endRenderPass();
 
@@ -286,6 +288,8 @@ Engine::~Engine() {
 	device.destroySwapchainKHR(swapchain);
 	device.destroyBuffer(vertexBuffer.handle);
 	device.freeMemory(vertexBuffer.memory);
+	device.destroyBuffer(indexBuffer.handle);
+	device.freeMemory(indexBuffer.memory);
 	device.destroy();
 
 	instance.destroySurfaceKHR(surface);

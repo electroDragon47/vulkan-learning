@@ -16,6 +16,7 @@ public:
 private:
 
 	Buffer vertexBuffer;
+	Buffer indexBuffer;
 
 	//whether to print debug messages in functions
 	bool debugMode = true;

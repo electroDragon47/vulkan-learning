@@ -24,8 +24,13 @@ struct vec3f
 
 struct Vertex
 {
-    vec2f Position;
+    vec3f Position;
     vec3f Color;
+};
+
+struct mat4f
+{
+    float values[16];
 };
 
 struct Buffer { vk::Buffer handle; vk::DeviceMemory memory;};

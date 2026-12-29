@@ -86,9 +86,43 @@ void Engine::make_pipeline() {
 
 void Engine::finalize_setup() {
 
-	std::vector<Vertex> vertices = {
-    {{-0.5f,-0.5f},{1,0,0}}, {{0.5f,-0.5f},{0,1,0}}, {{ 0.5f,0.5f},{0,0,1}},
-    {{-0.5f,-0.5f},{1,0,0}}, {{0.5f, 0.5f},{0,0,1}}, {{-0.5f,0.5f},{1,1,0}}
+	const std::vector<Vertex> vertices = {
+    // Back face
+    {{-0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}}, // 0 Red
+    {{ 0.5f, -0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}}, // 1 Green
+    {{ 0.5f,  0.5f, -0.5f}, {0.0f, 0.0f, 1.0f}}, // 2 Blue
+    {{-0.5f,  0.5f, -0.5f}, {1.0f, 1.0f, 0.0f}}, // 3 Yellow
+
+    // Front face
+    {{-0.5f, -0.5f,  0.5f}, {1.0f, 0.0f, 1.0f}}, // 4 Magenta
+    {{ 0.5f, -0.5f,  0.5f}, {0.0f, 1.0f, 1.0f}}, // 5 Cyan
+    {{ 0.5f,  0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 6 White
+    {{-0.5f,  0.5f,  0.5f}, {1.0f, 0.5f, 0.0f}}  // 7 Orange
+};
+
+	unsigned int indices[36] = { // Front face
+    4, 5, 6,
+    6, 7, 4,
+
+    // Back face
+    1, 0, 3,
+    3, 2, 1,
+
+    // Left face
+    0, 4, 7,
+    7, 3, 0,
+
+    // Right face
+    5, 1, 2,
+    2, 6, 5,
+
+    // Top face
+    3, 7, 6,
+    6, 2, 3,
+
+    // Bottom face
+    0, 1, 5,
+    5, 4, 0
 };
 vertexBuffer = createVertexBuffer(physicalDevice, device, vertices);
 
@@ -145,7 +179,7 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), push);
 
 	vk::DeviceSize offset = 0;
-commandBuffer.bindVertexBuffers(0, 1, &vertexBuffer.handle, &offset);
+	commandBuffer.bindVertexBuffers(0, 1, &vertexBuffer.handle, &offset);
 	commandBuffer.draw(6, 1, 0, 0);
 
 	commandBuffer.endRenderPass();

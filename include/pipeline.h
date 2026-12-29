@@ -127,7 +127,7 @@ namespace vkInit {
 		//Vertex Input
 		vk::VertexInputBindingDescription binding{ 0, sizeof(Vertex), vk::VertexInputRate::eVertex };
 		std::array<vk::VertexInputAttributeDescription, 2> attrs{{
-    	{ 0, 0, vk::Format::eR32G32Sfloat,    offsetof(Vertex, Position) },
+    	{ 0, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Position) },
     	{ 1, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Color) } }};
 		vk::PipelineVertexInputStateCreateInfo vertexInputInfo{ {}, binding, attrs };
 		pipelineInfo.pVertexInputState = &vertexInputInfo;

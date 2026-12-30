@@ -179,17 +179,15 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 
 	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
 	
-	float ct = glfwGetTime();
-	float dt = ct - et;
-	
-	if(glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) y += 0.5f * dt;	
-	if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) y -= 0.5f * dt;	
-	if(glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) x -= 0.5f * dt;	
-	if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) x += 0.5f * dt;	
-	
-	model = translate(x,y,0.0f);;
-	std::cout << dt << "\n";
-	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(model), &model); 
+	float t = static_cast<float>(glfwGetTime());
+	float aspect = swapchainExtent.width / static_cast<float>(swapchainExtent.height);
+
+	mat4f model = rotateX(t * 0.7f) * rotateY(t);
+	mat4f view  = translate(0.0f, 0.0f, 3.0f);   // camera sits at z = -3
+	mat4f proj  = perspective(1.0472f, aspect, 0.1f, 100.0f);  // 60° FOV
+	mat4f mvp   = proj * view * model;
+
+commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(mvp), &mvp);
 	vk::DeviceSize offset = 0;
 	commandBuffer.bindVertexBuffers(0,1,&vertexBuffer.handle, &offset);
 	commandBuffer.bindIndexBuffer(indexBuffer.handle, 0, vk::IndexType::eUint32);
@@ -206,7 +204,6 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 			std::cout << "failed to record command buffer!" << std::endl;
 		}
 	}
-	et = ct;
 }
 
 void Engine::render() {

@@ -34,8 +34,11 @@ struct mat4f
 };
 
 mat4f identity();
-mat4f operator*(const mat4f m1 , const mat4f m2);
+mat4f operator*(const mat4f& a, const mat4f& b);
 mat4f translate(float x, float y, float z);
+mat4f rotateX(float angle);
+mat4f rotateY(float angle);
+mat4f perspective(float fovY, float aspect, float nearZ, float farZ);
 
 struct Buffer { vk::Buffer handle; vk::DeviceMemory memory;};
 uint32_t findMemoryType(vk::PhysicalDevice gpu, uint32_t typeBits, vk::MemoryPropertyFlags wanted);

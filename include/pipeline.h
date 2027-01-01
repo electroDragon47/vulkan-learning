@@ -14,6 +14,7 @@ namespace vkInit {
 		std::string fragmentFilepath;
 		vk::Extent2D swapchainExtent;
 		vk::Format swapchainImageFormat;
+		vk::DescriptorSetLayout descriptorSetLayout;
 	};
 
 	/**
@@ -34,11 +35,12 @@ namespace vkInit {
 		\param debug whether the system is running in debug mode
 		\returns the created pipeline layout
 	*/
-	vk::PipelineLayout make_pipeline_layout(vk::Device device, bool debug) {
+	vk::PipelineLayout make_pipeline_layout(vk::Device device, vk::DescriptorSetLayout setLayout, bool debug) {
 
 		vk::PipelineLayoutCreateInfo layoutInfo;
 		layoutInfo.flags = vk::PipelineLayoutCreateFlags();
-		layoutInfo.setLayoutCount = 0;
+		layoutInfo.setLayoutCount = 1;
+layoutInfo.pSetLayouts = &setLayout;
 		vk::PushConstantRange range{ vk::ShaderStageFlagBits::eVertex, 0, 2 * sizeof(mat4f) };
 		layoutInfo.pushConstantRangeCount = 1;
 		layoutInfo.pPushConstantRanges = &range;
@@ -126,9 +128,10 @@ namespace vkInit {
 
 		//Vertex Input
 		vk::VertexInputBindingDescription binding{ 0, sizeof(Vertex), vk::VertexInputRate::eVertex };
-		std::array<vk::VertexInputAttributeDescription, 2> attrs{{
-    	{ 0, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Position) },
-    	{ 1, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Color) } }};
+std::array<vk::VertexInputAttributeDescription, 3> attrs{{
+    { 0, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Position) },
+    { 1, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, Color) },
+    { 2, 0, vk::Format::eR32G32Sfloat, offsetof(Vertex, UV) } }};
 		vk::PipelineVertexInputStateCreateInfo vertexInputInfo{ {}, binding, attrs };
 		pipelineInfo.pVertexInputState = &vertexInputInfo;
 		//Input Assembly
@@ -227,7 +230,7 @@ namespace vkInit {
 		if (debug) {
 			std::cout << "Create Pipeline Layout" << std::endl;
 		}
-		vk::PipelineLayout pipelineLayout = make_pipeline_layout(specification.device, debug);
+		vk::PipelineLayout pipelineLayout = make_pipeline_layout(specification.device, specification.descriptorSetLayout, debug);
 		pipelineInfo.layout = pipelineLayout;
 
 		//Renderpass

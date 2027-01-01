@@ -2,6 +2,7 @@
 #include "config.h"
 #include "frame.h"
 #include "maths.h"
+#include "texture.h"
 
 class Engine {
 
@@ -14,6 +15,14 @@ public:
 	void render();
 
 private:
+
+	texture crate;
+	vk::DescriptorSetLayout descriptorSetLayout;
+	vk::DescriptorPool descriptorPool;
+	vk::DescriptorSet descriptorSet;
+
+	void make_descriptor_set_layout();
+	void make_descriptor_set();
 
 
 	float et =0;

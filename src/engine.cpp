@@ -8,6 +8,7 @@
 #include "commands.h"
 #include "sync.h"
 #include "maths.h"
+#include "stb_image.h"
 #include <cmath>
 
 
@@ -25,6 +26,8 @@ Engine::Engine(int width, int height, GLFWwindow* window, bool debug) {
 	make_instance();
 
 	make_device();
+
+	make_descriptor_set_layout();
 
 	make_pipeline();
 
@@ -73,6 +76,7 @@ void Engine::make_pipeline() {
 	specification.fragmentFilepath = "shaders/fragment.spv";
 	specification.swapchainExtent = swapchainExtent;
 	specification.swapchainImageFormat = swapchainFormat;
+	specification.descriptorSetLayout = descriptorSetLayout;
 
 	vkInit::GraphicsPipelineOutBundle output = vkInit::create_graphics_pipeline(
 		specification, debugMode
@@ -86,46 +90,39 @@ void Engine::make_pipeline() {
 
 void Engine::finalize_setup() {
 
+	int w , h, channels;
+	stbi_uc* pixels = stbi_load("textures/crate.png", &w, &h , &channels, STBI_rgb_alpha);
+	if(!pixels) throw std::runtime_error(stbi_failure_reason());
+	std::cout << w << "\n \n \n \n x" << h << ", channels in file: " << channels << "\n";
+
+
+
 	model = translate(0.2f,0.2f,0.0f);
 
 	const std::vector<Vertex> vertices = {
-    // Back face
-    {{-0.5f, -0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 0 Red
-    {{ 0.5f, -0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 1 Green
-    {{ 0.5f,  0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 2 Blue
-    {{-0.5f,  0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 3 Yellow
-
-    // Front face
-    {{-0.5f, -0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 4 Magenta
-    {{ 0.5f, -0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 5 Cyan
-    {{ 0.5f,  0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 6 White
-    {{-0.5f,  0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}  // 7 Orange
+	// back
+	{{ .5f,-.5f,-.5f},{1,1,1},{1,1}}, {{-.5f,-.5f,-.5f},{1,1,1},{0,1}},
+	{{-.5f, .5f,-.5f},{1,1,1},{0,0}}, {{ .5f, .5f,-.5f},{1,1,1},{1,0}},
+	// front
+	{{-.5f,-.5f, .5f},{1,1,1},{1,1}}, {{ .5f,-.5f, .5f},{1,1,1},{0,1}},
+	{{ .5f, .5f, .5f},{1,1,1},{0,0}}, {{-.5f, .5f, .5f},{1,1,1},{1,0}},
+	// left
+	{{-.5f,-.5f,-.5f},{1,1,1},{1,1}}, {{-.5f,-.5f, .5f},{1,1,1},{0,1}},
+	{{-.5f, .5f, .5f},{1,1,1},{0,0}}, {{-.5f, .5f,-.5f},{1,1,1},{1,0}},
+	// right
+	{{ .5f,-.5f, .5f},{1,1,1},{1,1}}, {{ .5f,-.5f,-.5f},{1,1,1},{0,1}},
+	{{ .5f, .5f,-.5f},{1,1,1},{0,0}}, {{ .5f, .5f, .5f},{1,1,1},{1,0}},
+	// top
+	{{-.5f, .5f,-.5f},{1,1,1},{1,1}}, {{-.5f, .5f, .5f},{1,1,1},{0,1}},
+	{{ .5f, .5f, .5f},{1,1,1},{0,0}}, {{ .5f, .5f,-.5f},{1,1,1},{1,0}},
+	// bottom
+	{{-.5f,-.5f,-.5f},{1,1,1},{1,1}}, {{ .5f,-.5f,-.5f},{1,1,1},{0,1}},
+	{{ .5f,-.5f, .5f},{1,1,1},{0,0}}, {{-.5f,-.5f, .5f},{1,1,1},{1,0}},
 };
 
-	const std::vector<uint32_t> indices = { // Front face
-    4, 5, 6,
-    6, 7, 4,
-
-    // Back face
-    1, 0, 3,
-    3, 2, 1,
-
-    // Left face
-    0, 4, 7,
-    7, 3, 0,
-
-    // Right face
-    5, 1, 2,
-    2, 6, 5,
-
-    // Top face
-    3, 7, 6,
-    6, 2, 3,
-
-    // Bottom face
-    0, 1, 5,
-    5, 4, 0
-};
+std::vector<uint32_t> indices;
+for (uint32_t i = 0; i < 24; i += 4)
+	indices.insert(indices.end(), { i, i + 1, i + 2, i + 2, i + 3, i });
 
 indexBuffer = createIndexBuffer(physicalDevice, device, indices);
 vertexBuffer = createVertexBuffer(physicalDevice, device, vertices);
@@ -140,6 +137,8 @@ vertexBuffer = createVertexBuffer(physicalDevice, device, vertices);
 
 	vkInit::commandBufferInputChunk commandBufferInput = { device, commandPool, swapchainFrames };
 	mainCommandBuffer = vkInit::make_command_buffers(commandBufferInput, debugMode);
+	crate.create(physicalDevice, device, commandPool, graphicsQueue, "textures/crate.png");
+make_descriptor_set();
 
 	inFlightFence = vkInit::make_fence(device, debugMode);
 	imageAvailable = vkInit::make_semaphore(device, debugMode);
@@ -196,7 +195,8 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 	mat4f proj  = perspective(1.0472f, aspect, 0.1f, 100.0f);  // 60° FOV
 	mat4f mvp   = proj * view * model;
 
-commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(mvp), &mvp);
+	commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0, descriptorSet, nullptr);
+	commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(mvp), &mvp);
 	vk::DeviceSize offset = 0;
 	commandBuffer.bindVertexBuffers(0,1,&vertexBuffer.handle, &offset);
 	commandBuffer.bindIndexBuffer(indexBuffer.handle, 0, vk::IndexType::eUint32);
@@ -309,6 +309,9 @@ Engine::~Engine() {
 	device.freeMemory(vertexBuffer.memory);
 	device.destroyBuffer(indexBuffer.handle);
 	device.freeMemory(indexBuffer.memory);
+	crate.destroy(device);
+	device.destroyDescriptorPool(descriptorPool);
+	device.destroyDescriptorSetLayout(descriptorSetLayout);
 	device.destroy();
 
 	instance.destroySurfaceKHR(surface);
@@ -325,4 +328,20 @@ Engine::~Engine() {
 
 	//terminate glfw
 	glfwTerminate();
+}
+
+void Engine::make_descriptor_set_layout() {
+	vk::DescriptorSetLayoutBinding binding{ 0, vk::DescriptorType::eCombinedImageSampler, 1,
+		vk::ShaderStageFlagBits::eFragment };
+	descriptorSetLayout = device.createDescriptorSetLayout({ {}, 1, &binding });
+}
+
+void Engine::make_descriptor_set() {
+	vk::DescriptorPoolSize poolSize{ vk::DescriptorType::eCombinedImageSampler, 1 };
+	descriptorPool = device.createDescriptorPool({ {}, 1, 1, &poolSize });
+	descriptorSet = device.allocateDescriptorSets({ descriptorPool, 1, &descriptorSetLayout })[0];
+
+	vk::DescriptorImageInfo imageInfo{ crate.m_sampler, crate.m_view, vk::ImageLayout::eShaderReadOnlyOptimal };
+	vk::WriteDescriptorSet write{ descriptorSet, 0, 0, 1, vk::DescriptorType::eCombinedImageSampler, &imageInfo };
+	device.updateDescriptorSets(write, nullptr);
 }

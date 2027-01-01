@@ -4,39 +4,35 @@ uint32_t findMemoryType(vk::PhysicalDevice gpu, uint32_t typeBits, vk::MemoryPro
 {  
     auto props = gpu.getMemoryProperties();
     for (uint32_t i = 0; i < props.memoryTypeCount; ++i)
-        if((typeBits & (1u << i)) && (props.memoryTypes[i].propertyFlags & wanted))
+        if((typeBits & (1u << i)) && (props.memoryTypes[i].propertyFlags & wanted) == wanted)
          return i;
 
         throw std::runtime_error("no suitable memory type");
 }
 
-Buffer createVertexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::vector<Vertex> &v)
+Buffer createBuffer(vk::PhysicalDevice gpu, vk::Device device, const void* data,
+                    vk::DeviceSize size, vk::BufferUsageFlags usage)
 {
     Buffer b;
-    vk::DeviceSize size = sizeof(Vertex) * v.size();
-    b.handle = device.createBuffer({ {}, size, vk::BufferUsageFlagBits::eVertexBuffer });
+    b.handle = device.createBuffer({ {}, size, usage });
     auto req = device.getBufferMemoryRequirements(b.handle);
     b.memory = device.allocateMemory({ req.size, findMemoryType(gpu, req.memoryTypeBits,
         vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent) });
     device.bindBufferMemory(b.handle, b.memory, 0);
-    void* data = device.mapMemory(b.memory, 0, size);
-    std::memcpy(data, v.data(), size);
+    void* mapped = device.mapMemory(b.memory, 0, size);
+    std::memcpy(mapped, data, size);
     device.unmapMemory(b.memory);
     return b;
 }
 
+Buffer createVertexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::vector<Vertex> &v)
+{
+    return createBuffer(gpu, device, v.data(), sizeof(Vertex) * v.size(), vk::BufferUsageFlagBits::eVertexBuffer);
+}
+
 Buffer createIndexBuffer(vk::PhysicalDevice gpu, vk::Device device, const std::vector<uint32_t> &idx)
 {
-    Buffer b;
-    vk::DeviceSize size = sizeof(uint32_t) * idx.size();
-    b.handle = device.createBuffer({ {}, size, vk::BufferUsageFlagBits::eIndexBuffer});
-    auto req = device.getBufferMemoryRequirements(b.handle);
-    b.memory = device.allocateMemory({req.size, findMemoryType(gpu, req.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent)});
-    device.bindBufferMemory(b.handle, b.memory, 0);
-    void* data = device.mapMemory(b.memory, 0, size);
-    std::memcpy(data, idx.data() , size);
-    device.unmapMemory(b.memory);
-    return b;
+    return createBuffer(gpu, device, idx.data(), sizeof(uint32_t) * idx.size(), vk::BufferUsageFlagBits::eIndexBuffer);
 }
 
 mat4f identity()

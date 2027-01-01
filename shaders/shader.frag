@@ -2,6 +2,9 @@
 layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec3 viewPos;
 layout(location = 0) out vec4 outColor;
+layout(location = 2) in vec2 fragUV;
+layout(set = 0, binding = 0) uniform sampler2D tex;
+
 
 void main() {
     const vec3 lightPos = vec3(-3.0, 0.5, 1.5);  // left, slightly up, in front of the cube
@@ -13,5 +16,6 @@ void main() {
     vec3 toLight = normalize(lightPos - viewPos);
     float diffuse = max(dot(n, toLight), 0.0);
 
-    outColor = vec4(fragColor * (0.15 + 0.85 * diffuse), 1.0) +vec4(0.3,0.3,0.3,0.3);
+    vec3 base = texture(tex, fragUV).rgb * fragColor;
+outColor = vec4(base * (0.35 + 0.65 * diffuse), 1.0);
 }

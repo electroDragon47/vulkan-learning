@@ -1,18 +1,15 @@
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-#pragma once
-#include "vulkan/vulkan.hpp"
+#pragma once 
+#include "config.h"
+#include "maths.h"
 
 class texture
 {
-private:
-    /* data */
-public:
-    VkImage m_image = VK_NULL_HANDLE;
-    VkDeviceMemory m_mem = VK_NULL_HANDLE;
-    VkImageView m_view = VK_NULL_HANDLE;
-    VkSampler m_sampler = VK_NULL_HANDLE;
-    texture(/* args */);
-    ~texture();
-};
+    public:
+        vk::Image m_image;
+        vk::DeviceMemory m_mem;
+        vk::ImageView m_view;
+        vk::Sampler m_sampler;
 
+        void create(vk::PhysicalDevice gpu, vk::Device device, vk::CommandPool pool, vk::Queue queue, const char* path);
+        void destroy(vk::Device device);
+};

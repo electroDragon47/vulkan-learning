@@ -216,10 +216,9 @@ namespace vkInit {
 
 		vk::Extent2D extent = choose_swapchain_extent(width, height, support.capabilities);
 
-		uint32_t imageCount = std::min(
-			support.capabilities.maxImageCount,
-			support.capabilities.minImageCount + 1
-		);
+		uint32_t imageCount = support.capabilities.minImageCount + 1;
+		if (support.capabilities.maxImageCount > 0)
+    	imageCount = std::min(imageCount, support.capabilities.maxImageCount);
 
 		/*
 		* VULKAN_HPP_CONSTEXPR SwapchainCreateInfoKHR(

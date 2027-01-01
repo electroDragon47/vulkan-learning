@@ -90,16 +90,16 @@ void Engine::finalize_setup() {
 
 	const std::vector<Vertex> vertices = {
     // Back face
-    {{-0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}}, // 0 Red
-    {{ 0.5f, -0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}}, // 1 Green
-    {{ 0.5f,  0.5f, -0.5f}, {0.0f, 0.0f, 1.0f}}, // 2 Blue
-    {{-0.5f,  0.5f, -0.5f}, {1.0f, 1.0f, 0.0f}}, // 3 Yellow
+    {{-0.5f, -0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 0 Red
+    {{ 0.5f, -0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 1 Green
+    {{ 0.5f,  0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 2 Blue
+    {{-0.5f,  0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}, // 3 Yellow
 
     // Front face
-    {{-0.5f, -0.5f,  0.5f}, {1.0f, 0.0f, 1.0f}}, // 4 Magenta
-    {{ 0.5f, -0.5f,  0.5f}, {0.0f, 1.0f, 1.0f}}, // 5 Cyan
+    {{-0.5f, -0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 4 Magenta
+    {{ 0.5f, -0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 5 Cyan
     {{ 0.5f,  0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}, // 6 White
-    {{-0.5f,  0.5f,  0.5f}, {1.0f, 0.5f, 0.0f}}  // 7 Orange
+    {{-0.5f,  0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}  // 7 Orange
 };
 
 	const std::vector<uint32_t> indices = { // Front face
@@ -167,23 +167,32 @@ void Engine::record_draw_commands(vk::CommandBuffer commandBuffer, uint32_t imag
 	renderPassInfo.renderArea.offset.y = 0;
 	renderPassInfo.renderArea.extent = swapchainExtent;
 
-	double time = glfwGetTime();
+	// double time = glfwGetTime();
 	// std::cout << time << "\n";
-	float redValue = sinf(time) * 0.5f + 0.5f;
+	// float redValue = sinf(time) * 0.5f + 0.5f;
 
-	vk::ClearValue clearColor = { std::array<float, 4>{redValue, 0.1f, 0.1f ,1.0f} };
+	vk::ClearValue clearColor = { std::array<float, 4>{0.1, 0.1f, 0.1f ,1.0f} };
 	renderPassInfo.clearValueCount = 1;
 	renderPassInfo.pClearValues = &clearColor;
 
 	commandBuffer.beginRenderPass(&renderPassInfo, vk::SubpassContents::eInline);
 
 	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+
+		float ct = glfwGetTime();
+	float dt = ct - et;
 	
-	float t = static_cast<float>(glfwGetTime());
+	if(glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) y -= 0.5f * dt;	
+	if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) y += 0.5f * dt;	
+	if(glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) x -= 0.5f * dt;	
+	if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) x += 0.5f * dt;
+	
+	// float t = static_cast<float>(glfwGetTime());
 	float aspect = swapchainExtent.width / static_cast<float>(swapchainExtent.height);
 
-	mat4f model = rotateX(t * 0.7f) * rotateY(t);
-	mat4f view  = translate(0.0f, 0.0f, 3.0f);   // camera sits at z = -3
+
+	mat4f view  = translate(x, y, 3.0);   // camera sits at z = -3
+	mat4f model = rotateX(ct * 0.7f) * rotateY(ct);
 	mat4f proj  = perspective(1.0472f, aspect, 0.1f, 100.0f);  // 60° FOV
 	mat4f mvp   = proj * view * model;
 
@@ -204,6 +213,7 @@ commandBuffer.pushConstants(pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0,
 			std::cout << "failed to record command buffer!" << std::endl;
 		}
 	}
+		et = ct;
 }
 
 void Engine::render() {

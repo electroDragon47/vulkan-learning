@@ -1,9 +1,17 @@
 #version 450
-
 layout(location = 0) in vec3 fragColor;
-
+layout(location = 1) in vec3 viewPos;
 layout(location = 0) out vec4 outColor;
 
 void main() {
-	outColor = vec4(fragColor, 1.0);
+    const vec3 lightPos = vec3(-3.0, 0.5, 1.5);  // left, slightly up, in front of the cube
+
+    // face normal from how position changes between neighbouring pixels
+    vec3 n = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
+    if (dot(n, viewPos) > 0.0) n = -n;           // make it face the camera
+
+    vec3 toLight = normalize(lightPos - viewPos);
+    float diffuse = max(dot(n, toLight), 0.0);
+
+    outColor = vec4(fragColor * (0.15 + 0.85 * diffuse), 1.0) +vec4(0.3,0.3,0.3,0.3);
 }

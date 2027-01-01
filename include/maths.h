@@ -30,7 +30,7 @@ struct Vertex
 
 struct mat4f
 {
-    float values[16];
+    float values[16] ={};
 };
 
 mat4f identity();

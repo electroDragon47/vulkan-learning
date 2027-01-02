@@ -7,7 +7,7 @@ layout(set = 0, binding = 0) uniform sampler2D tex;
 
 
 void main() {
-    const vec3 lightPos = vec3(-3.0, 0.5, 1.5);  // left, slightly up, in front of the cube
+    const vec3 lightPos = vec3(-3.0, 0.5, -3.0);  // left, slightly up, in front of the cube
 
     // face normal from how position changes between neighbouring pixels
     vec3 n = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
@@ -17,5 +17,5 @@ void main() {
     float diffuse = max(dot(n, toLight), 0.0);
 
     vec3 base = texture(tex, fragUV).rgb * fragColor;
-outColor = vec4(base * (0.35 + 0.65 * diffuse), 1.0);
+    outColor = vec4(base * (0.35 + 0.65 * diffuse), 1.0);
 }

@@ -1,4 +1,5 @@
 #include "app.h"
+#include "shapes.h"
 
 App::App(int width, int height, bool debug) {
 
@@ -36,6 +37,8 @@ void App::run() {
 	while (!glfwWindowShouldClose(window)) {
 		glfwPollEvents();
 		graphicsEngine->render();
+		// ge::squareshape box;
+
 		calculateFrameRate();
 	}
 }
